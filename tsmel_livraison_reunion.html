@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSMEL LogiPro — Planification Livraisons</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --panel: #131825;
+    --card: #1a2133;
+    --border: #232e45;
+    --accent: #f59e0b;
+    --accent2: #3b82f6;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --matin: #f59e0b;
+    --soir: #6366f1;
+    --livraison: #10b981;
+    --collecte: #8b5cf6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0b0f1a 0%, #131825 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex; flex-direction: column;
+  }
+  .logo-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .logo-sub {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .header-date {
+    text-align: right;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  #live-clock {
+    font-size: 1.1rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 16px 28px 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    padding: 10px 20px;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* MAIN */
+  main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge {
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .badge-matin { background: rgba(245,158,11,0.2); color: var(--matin); border: 1px solid rgba(245,158,11,0.4); }
+  .badge-soir  { background: rgba(99,102,241,0.2); color: var(--soir);  border: 1px solid rgba(99,102,241,0.4); }
+  .badge-ok    { background: rgba(16,185,129,0.2); color: var(--accent3); border: 1px solid rgba(16,185,129,0.4); }
+  .badge-wait  { background: rgba(245,158,11,0.15); color: var(--accent); border: 1px solid rgba(245,158,11,0.3); }
+  .badge-urgent{ background: rgba(239,68,68,0.2); color: var(--danger); border: 1px solid rgba(239,68,68,0.4); }
+
+  /* STAT CARDS */
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-matin::before { background: var(--matin); }
+  .stat-soir::before  { background: var(--soir); }
+  .stat-livr::before  { background: var(--accent3); }
+  .stat-colis::before { background: var(--accent2); }
+
+  .stat-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+  .stat-sub   { font-size: 0.7rem; color: var(--muted); }
+
+  /* MAGASINS GRID */
+  .magasins-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .magasin-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .magasin-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .magasin-card.siege { border-color: var(--accent); }
+  .magasin-nom {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+  .magasin-meta { font-size: 0.68rem; color: var(--muted); margin-bottom: 8px; }
+  .magasin-stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mini-stat {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    color: var(--text);
+  }
+  .siege-tag {
+    position: absolute;
+    top: 10px; right: 10px;
+    font-size: 0.55rem;
+    background: var(--accent);
+    color: #000;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  /* TOURNEE VISUALIZER */
+  .tournee-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .tournee-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    position: relative;
+  }
+  .tournee-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 18px;
+    top: 36px;
+    bottom: -10px;
+    width: 2px;
+    background: var(--border);
+  }
+  .step-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    z-index: 1;
+  }
+  .icon-depart  { background: rgba(245,158,11,0.3); border: 2px solid var(--matin); color: var(--matin); }
+  .icon-stop    { background: rgba(59,130,246,0.2); border: 2px solid var(--accent2); color: var(--accent2); }
+  .icon-retour  { background: rgba(99,102,241,0.2); border: 2px solid var(--soir); color: var(--soir); }
+  .icon-collecte{ background: rgba(139,92,246,0.2); border: 2px solid var(--collecte); color: var(--collecte); }
+
+  .step-info {}
+  .step-heure { font-size: 0.7rem; color: var(--muted); }
+  .step-lieu  { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.88rem; }
+  .step-detail{ font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+  .step-colis {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.65rem;
+    background: rgba(16,185,129,0.15);
+    color: var(--accent3);
+    border: 1px solid rgba(16,185,129,0.3);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 4px;
+  }
+
+  /* FORMS */
+  .form-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 140px; }
+  label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  input, select, textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  select option { background: var(--card); }
+
+  .btn {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #d97706; transform: translateY(-1px); }
+  .btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-danger { background: rgba(239,68,68,0.2); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+  .btn-sm { padding: 5px 12px; font-size: 0.7rem; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  thead tr { border-bottom: 2px solid var(--accent); }
+  th { text-align: left; padding: 10px 12px; font-family: 'Syne', sans-serif; font-size: 0.7rem; letter-spacing: 1px; color: var(--muted); text-transform: uppercase; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .priority-high { color: var(--danger); font-weight: 700; }
+  .priority-normal { color: var(--accent3); }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* TIMELINE */
+  .timeline {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin: 16px 0;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 48px;
+  }
+  .tl-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  /* NOTIFICATION */
+  .notif {
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .notif-info { background: rgba(59,130,246,0.15); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+  .notif-warn { background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.3); color: var(--matin); }
+  .notif-ok   { background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); color: var(--accent3); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    padding: 28px;
+    width: 500px;
+    max-width: 95vw;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    margin-bottom: 20px;
+    color: var(--accent);
+  }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+  @media (max-width: 768px) {
+    main { padding: 16px; }
+    .grid-2, .grid-3, .magasins-grid { grid-template-columns: 1fr; }
+    .tabs { overflow-x: auto; padding: 12px 16px 0; }
+    .tab-btn { font-size: 0.7rem; padding: 8px 14px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-title">⚡ LOGIPRO RÉUNION</span>
+    <span class="logo-sub">Planification Transferts &amp; Livraisons</span>
+  </div>
+  <div class="header-date">
+    <div id="live-clock">--:--:--</div>
+    <div id="live-date" style="font-size:0.7rem;color:var(--muted);margin-top:2px;"></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('tableau-bord')">📊 Tableau de Bord</button>
+  <button class="tab-btn" onclick="showTab('tournees')">🚚 Tournées</button>
+  <button class="tab-btn" onclick="showTab('commandes')">📦 Commandes</button>
+  <button class="tab-btn" onclick="showTab('magasins')">🏪 Magasins</button>
+  <button class="tab-btn" onclick="showTab('planning')">📅 Planning</button>
+</div>
+
+<main>
+
+<!-- ============ TABLEAU DE BORD ============ -->
+<div id="tab-tableau-bord" class="tab-content active">
+  <div class="section-title">Vue d'ensemble du jour</div>
+
+  <div class="grid-3" style="margin-bottom:20px;">
+    <div class="stat-card stat-matin">
+      <span class="stat-label">🌅 Transfert Matin</span>
+      <span class="stat-value" id="stat-colis-matin">0</span>
+      <span class="stat-sub">colis à distribuer</span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-matin" style="width:0%;background:var(--matin)"></div></div>
+    </div>
+    <div class="stat-card stat-soir">
+      <span class="stat-label">🌆 Collecte Soir</span>
+      <span class="stat-value" id="stat-colis-soir">0</span>
+      <span class="stat-sub">colis à collecter</span>
+      <div class="progress-bar"><div class="progress-fill" id="prog-soir" style="width:0%;background:var(--soir)"></div></div>
+    </div>
+    <div class="stat-card stat-livr">
+      <span class="stat-label">✅ Livré aujourd'hui</span>
+      <span class="stat-value" id="stat-livres">0</span>
+      <span class="stat-sub">commandes clients</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- TIMELINE JOURNÉE -->
+    <div class="card">
+      <div class="card-title">⏱ Chronologie du jour</div>
+      <div class="notif notif-info">💡 <span>Dépôt Possession = HUB central — 2 tournées quotidiennes</span></div>
+      <div class="timeline">
+        <div class="tl-block" style="width:12%;background:rgba(245,158,11,0.3);color:var(--matin);">05h30<br/>Prép.</div>
+        <div class="tl-block" style="width:16%;background:rgba(245,158,11,0.5);color:#000;font-size:0.6rem;">06h00<br/>DÉPART<br/>MATIN</div>
+        <div class="tl-block" style="width:30%;background:rgba(59,130,246,0.2);color:var(--accent2);">06h–11h<br/>Tournée ①<br/>Distribution</div>
+        <div class="tl-block" style="width:12%;background:rgba(255,255,255,0.05);color:var(--muted);">11h–14h<br/>Pause</div>
+        <div class="tl-block" style="width:16%;background:rgba(99,102,241,0.4);color:#fff;font-size:0.6rem;">14h30<br/>DÉPART<br/>SOIR</div>
+        <div class="tl-block" style="width:14%;background:rgba(139,92,246,0.25);color:var(--collecte);">15h–18h<br/>Collecte ②</div>
+      </div>
+
+      <!-- TOURNÉE MATIN RAPIDE -->
+      <div style="margin-top:14px;">
+        <div style="font-size:0.7rem;color:var(--matin);font-weight:700;letter-spacing:1px;margin-bottom:10px;">🌅 TOURNÉE MATIN — Ordre optimal (km)</div>
+        <div class="tournee-container" id="tournee-matin-display"></div>
+      </div>
+    </div>
+
+    <!-- STATUT MAGASINS -->
+    <div class="card">
+      <div class="card-title">🏪 Statut des 6 magasins</div>
+      <div id="magasins-status-list"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;" class="card">
+    <div class="card-title">📋 Commandes urgentes du jour</div>
+    <div id="urgent-list">
+      <div style="color:var(--muted);font-size:0.8rem;text-align:center;padding:20px;">Aucune commande urgente enregistrée</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ TOURNÉES ============ -->
+<div id="tab-tournees" class="tab-content">
+  <div class="section-title">Gestion des tournées</div>
+
+  <div class="grid-2">
+    <!-- TOURNÉE MATIN -->
+    <div class="card">
+      <div class="card-title">🌅 Transfert Matin <span class="badge badge-matin">Départ ~06h00</span></div>
+      <div class="notif notif-warn">📍 Départ : Entrepôt Possession → Distribution dans les 6 magasins</div>
+      <div class="tournee-container" id="tournee-matin-full"></div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">DISTANCE TOTALE</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--matin);">~180 km</div>
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">DURÉE ESTIMÉE</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent2);">~4h30</div>
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">COLIS PRÉVUS</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent3);" id="colis-matin-full">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLECTE SOIR -->
+    <div class="card">
+      <div class="card-title">🌆 Collecte Soir <span class="badge badge-soir">Départ ~14h30</span></div>
+      <div class="notif notif-info">📦 Collecte retours + réappro dans les 6 magasins → Retour Possession</div>
+      <div class="tournee-container" id="tournee-soir-full"></div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">DISTANCE TOTALE</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--soir);">~180 km</div>
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">DURÉE ESTIMÉE</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--accent2);">~3h30</div>
+        </div>
+        <div style="flex:1;min-width:120px;">
+          <div style="font-size:0.65rem;color:var(--muted);margin-bottom:4px;">COLIS À COLLECTER</div>
+          <div style="font-size:1.4rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--collecte);" id="colis-soir-full">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;" class="card">
+    <div class="card-title">📝 Bon de transfert — Marquer les livraisons</div>
+    <div id="bon-transfert-table">
+      <table>
+        <thead><tr>
+          <th>Magasin</th>
+          <th>Colis distribués matin</th>
+          <th>Heure dépôt</th>
+          <th>Colis collectés soir</th>
+          <th>Heure collecte</th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr></thead>
+        <tbody id="bon-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ COMMANDES ============ -->
+<div id="tab-commandes" class="tab-content">
+  <div class="section-title">Gestion des commandes</div>
+
+  <div class="grid-2" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-title">➕ Nouvelle commande / réappro</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="cmd-type">
+            <option value="client">Livraison Client</option>
+            <option value="reappro">Réappro Magasin</option>
+            <option value="retour">Retour Fournisseur</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Magasin destinataire</label>
+          <select id="cmd-magasin">
+            <option value="">-- Choisir --</option>
+            <option value="possession">Possession (Siège)</option>
+            <option value="st-paul">Saint-Paul</option>
+            <option value="st-pierre">Saint-Pierre</option>
+            <option value="st-joseph">Saint-Joseph</option>
+            <option value="chaudron">Le Chaudron</option>
+            <option value="st-andre">Saint-André</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Référence pièce(s)</label>
+          <input type="text" id="cmd-ref" placeholder="Ex: FLT-12345, PLQ-98765">
+        </div>
+        <div class="form-group">
+          <label>Nb colis</label>
+          <input type="number" id="cmd-colis" value="1" min="1" style="width:80px;">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nom client / responsable</label>
+          <input type="text" id="cmd-client" placeholder="Nom complet">
+        </div>
+        <div class="form-group">
+          <label>Priorité</label>
+          <select id="cmd-prio">
+            <option value="normal">Normal</option>
+            <option value="urgent">⚠️ Urgent</option>
+            <option value="express">🔴 Express</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tournée affectée</label>
+          <select id="cmd-tournee">
+            <option value="matin">🌅 Transfert Matin</option>
+            <option value="soir">🌆 Collecte Soir (lendemain)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Note</label>
+          <input type="text" id="cmd-note" placeholder="Fragile, Express...">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="ajouterCommande()">+ Enregistrer la commande</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📊 Résumé par magasin</div>
+      <div id="resume-magasin"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Toutes les commandes</div>
+    <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+      <select id="filtre-statut" onchange="filtrerCommandes()" style="max-width:180px;">
+        <option value="">Tous statuts</option>
+        <option value="en_attente">En attente</option>
+        <option value="en_tournee">En tournée</option>
+        <option value="livre">Livré</option>
+      </select>
+      <select id="filtre-magasin" onchange="filtrerCommandes()" style="max-width:180px;">
+        <option value="">Tous magasins</option>
+        <option value="possession">Possession</option>
+        <option value="st-paul">Saint-Paul</option>
+        <option value="st-pierre">Saint-Pierre</option>
+        <option value="st-joseph">Saint-Joseph</option>
+        <option value="chaudron">Le Chaudron</option>
+        <option value="st-andre">Saint-André</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Type</th><th>Magasin</th><th>Client</th><th>Pièce(s)</th><th>Colis</th><th>Tournée</th><th>Priorité</th><th>Statut</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="commandes-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAGASINS ============ -->
+<div id="tab-magasins" class="tab-content">
+  <div class="section-title">Réseau des 6 magasins</div>
+
+  <div class="notif notif-ok" style="margin-bottom:20px;">
+    🏝 Île de La Réunion — Circuit logistique optimisé depuis le HUB Possession
+  </div>
+
+  <div class="magasins-grid" id="magasins-grid-detail"></div>
+
+  <div style="margin-top:24px;" class="card">
+    <div class="card-title">🗺 Ordre de tournée recommandé (Route des Tamarins + RN1/RN2)</div>
+    <div class="grid-2">
+      <div>
+        <div style="font-size:0.7rem;color:var(--matin);margin-bottom:12px;font-weight:700;letter-spacing:1px;">🌅 SENS MATIN (Distribution)</div>
+        <div id="route-matin"></div>
+      </div>
+      <div>
+        <div style="font-size:0.7rem;color:var(--soir);margin-bottom:12px;font-weight:700;letter-spacing:1px;">🌆 SENS SOIR (Collecte — ordre inverse)</div>
+        <div id="route-soir"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PLANNING ============ -->
+<div id="tab-planning" class="tab-content">
+  <div class="section-title">Planning hebdomadaire</div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">📅 Semaine en cours</div>
+    <div id="planning-semaine"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">⚙️ Paramètres de tournée</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Heure départ matin</label>
+          <input type="time" id="param-heure-matin" value="06:00">
+        </div>
+        <div class="form-group">
+          <label>Heure départ collecte soir</label>
+          <input type="time" id="param-heure-soir" value="14:30">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Durée arrêt par magasin (min)</label>
+          <input type="number" id="param-duree-stop" value="20" min="5">
+        </div>
+        <div class="form-group">
+          <label>Capacité max camion (colis)</label>
+          <input type="number" id="param-capacite" value="200" min="1">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="sauvegarderParams()">💾 Sauvegarder</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📈 KPI Logistiques</div>
+      <div id="kpi-display"></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- MODAL DÉTAIL MAGASIN -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">Détail magasin</div>
+    <div id="modal-content"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const MAGASINS = [
+  { id: 'possession', nom: 'Possession', siege: true, zone: 'Ouest',
+    adresse: 'Zone Industrielle, La Possession',
+    coord: { lat: -20.93, lng: 55.33 },
+    ordre_matin: 0, ordre_soir: 6,
+    heure_approx_matin: '06:00', heure_approx_soir: '18:00',
+    tel: '0262 XX XX XX' },
+  { id: 'st-paul', nom: 'Saint-Paul', siege: false, zone: 'Ouest/Nord',
+    adresse: 'Saint-Paul, 97460',
+    coord: { lat: -21.00, lng: 55.27 },
+    ordre_matin: 1, ordre_soir: 5,
+    heure_approx_matin: '06:45', heure_approx_soir: '17:15',
+    tel: '0262 XX XX XX' },
+  { id: 'chaudron', nom: 'Le Chaudron', siege: false, zone: 'Nord/Est',
+    adresse: 'Le Chaudron, Saint-Denis, 97490',
+    coord: { lat: -20.88, lng: 55.46 },
+    ordre_matin: 2, ordre_soir: 4,
+    heure_approx_matin: '07:45', heure_approx_soir: '16:30',
+    tel: '0262 XX XX XX' },
+  { id: 'st-andre', nom: 'Saint-André', siege: false, zone: 'Est',
+    adresse: 'Saint-André, 97440',
+    coord: { lat: -20.96, lng: 55.65 },
+    ordre_matin: 3, ordre_soir: 3,
+    heure_approx_matin: '08:30', heure_approx_soir: '15:30',
+    tel: '0262 XX XX XX' },
+  { id: 'st-pierre', nom: 'Saint-Pierre', siege: false, zone: 'Sud',
+    adresse: 'Saint-Pierre, 97410',
+    coord: { lat: -21.32, lng: 55.48 },
+    ordre_matin: 4, ordre_soir: 2,
+    heure_approx_matin: '09:30', heure_approx_soir: '14:45',
+    tel: '0262 XX XX XX' },
+  { id: 'st-joseph', nom: 'Saint-Joseph', siege: false, zone: 'Sud',
+    adresse: 'Saint-Joseph, 97480',
+    coord: { lat: -21.38, lng: 55.62 },
+    ordre_matin: 5, ordre_soir: 1,
+    heure_approx_matin: '10:30', heure_approx_soir: '14:00',
+    tel: '0262 XX XX XX' },
+];
+
+let commandes = JSON.parse(localStorage.getItem('logipro_commandes') || '[]');
+let bonTransfert = JSON.parse(localStorage.getItem('logipro_bon') || '{}');
+let params = JSON.parse(localStorage.getItem('logipro_params') || '{"heureMatin":"06:00","heureSoir":"14:30","dureeStop":20,"capacite":200}');
+
+// ===================== UTILS =====================
+function saveData() {
+  localStorage.setItem('logipro_commandes', JSON.stringify(commandes));
+  localStorage.setItem('logipro_bon', JSON.stringify(bonTransfert));
+  localStorage.setItem('logipro_params', JSON.stringify(params));
+}
+
+function getStatutBadge(s) {
+  const map = {
+    'en_attente': '<span class="badge badge-wait">⏳ En attente</span>',
+    'en_tournee': '<span class="badge badge-matin">🚚 En tournée</span>',
+    'livre': '<span class="badge badge-ok">✅ Livré</span>',
+    'collecte': '<span class="badge" style="background:rgba(139,92,246,0.2);color:var(--collecte);border:1px solid rgba(139,92,246,0.4);">📦 Collecté</span>',
+  };
+  return map[s] || s;
+}
+
+function getPrioClass(p) {
+  if (p === 'urgent') return 'priority-high';
+  if (p === 'express') return 'priority-high';
+  return 'priority-normal';
+}
+
+function getPrioIcon(p) {
+  if (p === 'express') return '🔴 Express';
+  if (p === 'urgent') return '⚠️ Urgent';
+  return '🟢 Normal';
+}
+
+function getMagasinNom(id) {
+  return MAGASINS.find(m => m.id === id)?.nom || id;
+}
+
+// ===================== HORLOGE =====================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('live-clock').textContent =
+    now.toLocaleTimeString('fr-FR');
+  document.getElementById('live-date').textContent =
+    now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===================== TABS =====================
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+  renderAll();
+}
+
+// ===================== TOURNÉE DISPLAY =====================
+function buildTourneeHTML(type) {
+  const sorted = [...MAGASINS].sort((a,b) => a['ordre_' + type] - b['ordre_' + type]);
+  let html = '';
+  sorted.forEach((m, i) => {
+    let iconClass = 'icon-stop';
+    if (i === 0) iconClass = 'icon-depart';
+    if (type === 'matin' && i === sorted.length - 1) iconClass = 'icon-retour';
+    if (type === 'soir' && i === 0) iconClass = 'icon-collecte';
+
+    const nbColis = commandes.filter(c =>
+      c.magasin === m.id &&
+      c.tournee === (type === 'matin' ? 'matin' : 'soir') &&
+      c.statut === 'en_attente'
+    ).reduce((s, c) => s + (parseInt(c.colis) || 1), 0);
+
+    let action = type === 'matin' ? 'Distribution' : 'Collecte retours';
+    if (i === 0 && type === 'matin') action = 'DÉPART — Chargement';
+    if (i === 0 && type === 'soir') action = 'Premier arrêt collecte';
+    if (i === sorted.length - 1 && type === 'matin') action = 'Dernier arrêt → Retour Possession';
+    if (i === sorted.length - 1 && type === 'soir') action = 'RETOUR entrepôt Possession';
+
+    html += `
+    <div class="tournee-step">
+      <div class="step-icon ${iconClass}">${m.siege ? '🏭' : m.ordre_matin + 1}</div>
+      <div class="step-info">
+        <div class="step-heure">${m['heure_approx_' + type]}</div>
+        <div class="step-lieu">${m.nom} ${m.siege ? '<span class="badge badge-matin" style="font-size:0.55rem;">HUB</span>' : ''}</div>
+        <div class="step-detail">${action} — ${m.zone}</div>
+        ${nbColis > 0 ? `<div class="step-colis">📦 ${nbColis} colis affecté(s)</div>` : ''}
+      </div>
+    </div>`;
+  });
+  return html;
+}
+
+// ===================== TABLEAU DE BORD =====================
+function renderTableauBord() {
+  const matinColis = commandes.filter(c => c.tournee === 'matin' && c.statut === 'en_attente').reduce((s,c) => s + (parseInt(c.colis)||1), 0);
+  const soirColis  = commandes.filter(c => c.tournee === 'soir'  && c.statut === 'en_attente').reduce((s,c) => s + (parseInt(c.colis)||1), 0);
+  const livres     = commandes.filter(c => c.statut === 'livre').length;
+
+  document.getElementById('stat-colis-matin').textContent = matinColis;
+  document.getElementById('stat-colis-soir').textContent  = soirColis;
+  document.getElementById('stat-livres').textContent       = livres;
+  document.getElementById('prog-matin').style.width = Math.min(100, (matinColis / params.capacite) * 100) + '%';
+  document.getElementById('prog-soir').style.width  = Math.min(100, (soirColis  / params.capacite) * 100) + '%';
+
+  document.getElementById('tournee-matin-display').innerHTML = buildTourneeHTML('matin');
+
+  // Statut magasins
+  let html = '';
+  MAGASINS.forEach(m => {
+    const nb = commandes.filter(c => c.magasin === m.id && c.statut === 'en_attente').length;
+    const livreAuj = commandes.filter(c => c.magasin === m.id && c.statut === 'livre').length;
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;">${m.siege ? '🏭' : '🏪'} ${m.nom}</span>
+        <span style="font-size:0.65rem;color:var(--muted);margin-left:8px;">${m.zone}</span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        ${nb > 0 ? `<span class="badge badge-wait">⏳ ${nb} en attente</span>` : ''}
+        ${livreAuj > 0 ? `<span class="badge badge-ok">✅ ${livreAuj} livrés</span>` : ''}
+        ${nb === 0 && livreAuj === 0 ? '<span style="font-size:0.7rem;color:var(--muted);">Aucune commande</span>' : ''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('magasins-status-list').innerHTML = html;
+
+  // Urgents
+  const urgents = commandes.filter(c => (c.priorite === 'urgent' || c.priorite === 'express') && c.statut === 'en_attente');
+  if (urgents.length > 0) {
+    let u = '<table><thead><tr><th>Magasin</th><th>Client</th><th>Pièce</th><th>Tournée</th><th>Priorité</th></tr></thead><tbody>';
+    urgents.forEach(c => {
+      u += `<tr><td>${getMagasinNom(c.magasin)}</td><td>${c.client||'—'}</td><td>${c.ref||'—'}</td><td>${c.tournee === 'matin' ? '🌅 Matin' : '🌆 Soir'}</td><td class="priority-high">${getPrioIcon(c.priorite)}</td></tr>`;
+    });
+    u += '</tbody></table>';
+    document.getElementById('urgent-list').innerHTML = u;
+  } else {
+    document.getElementById('urgent-list').innerHTML = '<div style="color:var(--muted);font-size:0.8rem;text-align:center;padding:20px;">✅ Aucune commande urgente en attente</div>';
+  }
+}
+
+// ===================== TOURNÉES =====================
+function renderTournees() {
+  document.getElementById('tournee-matin-full').innerHTML = buildTourneeHTML('matin');
+  document.getElementById('tournee-soir-full').innerHTML  = buildTourneeHTML('soir');
+
+  const matinColis = commandes.filter(c => c.tournee === 'matin' && c.statut === 'en_attente').reduce((s,c) => s + (parseInt(c.colis)||1), 0);
+  const soirColis  = commandes.filter(c => c.tournee === 'soir'  && c.statut === 'en_attente').reduce((s,c) => s + (parseInt(c.colis)||1), 0);
+  document.getElementById('colis-matin-full').textContent = matinColis;
+  document.getElementById('colis-soir-full').textContent  = soirColis;
+
+  // Bon de transfert
+  let rows = '';
+  MAGASINS.filter(m => !m.siege).forEach(m => {
+    const key = m.id;
+    const bon = bonTransfert[key] || {};
+    rows += `<tr>
+      <td><strong>${m.nom}</strong><br><span style="font-size:0.65rem;color:var(--muted)">${m.zone}</span></td>
+      <td><input type="number" min="0" value="${bon.colis_matin||0}" style="width:70px;" onchange="updateBon('${key}','colis_matin',this.value)"></td>
+      <td><input type="time" value="${bon.heure_matin||''}" style="width:100px;" onchange="updateBon('${key}','heure_matin',this.value)"></td>
+      <td><input type="number" min="0" value="${bon.colis_soir||0}" style="width:70px;" onchange="updateBon('${key}','colis_soir',this.value)"></td>
+      <td><input type="time" value="${bon.heure_soir||''}" style="width:100px;" onchange="updateBon('${key}','heure_soir',this.value)"></td>
+      <td>${bon.valide ? '<span class="badge badge-ok">✅ OK</span>' : '<span class="badge badge-wait">⏳ En cours</span>'}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="validerBon('${key}')">✔ Valider</button></td>
+    </tr>`;
+  });
+  document.getElementById('bon-body').innerHTML = rows;
+}
+
+function updateBon(id, field, value) {
+  if (!bonTransfert[id]) bonTransfert[id] = {};
+  bonTransfert[id][field] = value;
+  bonTransfert[id].valide = false;
+  saveData();
+}
+
+function validerBon(id) {
+  if (!bonTransfert[id]) bonTransfert[id] = {};
+  bonTransfert[id].valide = true;
+  saveData();
+  renderTournees();
+}
+
+// ===================== COMMANDES =====================
+function ajouterCommande() {
+  const type     = document.getElementById('cmd-type').value;
+  const magasin  = document.getElementById('cmd-magasin').value;
+  const ref      = document.getElementById('cmd-ref').value.trim();
+  const colis    = document.getElementById('cmd-colis').value;
+  const client   = document.getElementById('cmd-client').value.trim();
+  const prio     = document.getElementById('cmd-prio').value;
+  const tournee  = document.getElementById('cmd-tournee').value;
+  const note     = document.getElementById('cmd-note').value.trim();
+
+  if (!magasin) { alert('Veuillez sélectionner un magasin.'); return; }
+  if (!ref)     { alert('Veuillez entrer une référence de pièce.'); return; }
+
+  const cmd = {
+    id: Date.now(),
+    type, magasin, ref, colis: parseInt(colis)||1,
+    client, priorite: prio, tournee, note,
+    statut: 'en_attente',
+    date: new Date().toLocaleDateString('fr-FR'),
+    heure: new Date().toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'})
+  };
+  commandes.push(cmd);
+  saveData();
+
+  // Reset
+  document.getElementById('cmd-ref').value = '';
+  document.getElementById('cmd-client').value = '';
+  document.getElementById('cmd-note').value = '';
+  document.getElementById('cmd-colis').value = '1';
+
+  renderAll();
+  alert('✅ Commande enregistrée !');
+}
+
+function filtrerCommandes() {
+  const statut  = document.getElementById('filtre-statut').value;
+  const magasin = document.getElementById('filtre-magasin').value;
+  renderCommandes(statut, magasin);
+}
+
+function renderCommandes(filtreStatut = '', filtreMagasin = '') {
+  let filtered = commandes.filter(c => {
+    if (filtreStatut  && c.statut  !== filtreStatut)  return false;
+    if (filtreMagasin && c.magasin !== filtreMagasin) return false;
+    return true;
+  });
+
+  // Trier: urgents en premier
+  filtered.sort((a,b) => {
+    const prio = {express:0, urgent:1, normal:2};
+    return (prio[a.priorite]||2) - (prio[b.priorite]||2);
+  });
+
+  let rows = filtered.map((c, i) => `
+    <tr>
+      <td>#${c.id.toString().slice(-4)}</td>
+      <td><span style="font-size:0.7rem;">${c.type === 'client' ? '🧑 Client' : c.type === 'reappro' ? '🔄 Réappro' : '↩ Retour'}</span></td>
+      <td>${getMagasinNom(c.magasin)}</td>
+      <td>${c.client||'—'}</td>
+      <td style="font-size:0.72rem;">${c.ref}</td>
+      <td>${c.colis}</td>
+      <td>${c.tournee === 'matin' ? '🌅 Matin' : '🌆 Soir'}</td>
+      <td class="${getPrioClass(c.priorite)}">${getPrioIcon(c.priorite)}</td>
+      <td>${getStatutBadge(c.statut)}</td>
+      <td>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          ${c.statut === 'en_attente' ? `<button class="btn btn-sm" style="background:rgba(59,130,246,0.2);color:var(--accent2);border:1px solid rgba(59,130,246,0.3);" onclick="changerStatut(${c.id},'en_tournee')">🚚</button>` : ''}
+          ${c.statut === 'en_tournee' ? `<button class="btn btn-sm" style="background:rgba(16,185,129,0.2);color:var(--accent3);border:1px solid rgba(16,185,129,0.3);" onclick="changerStatut(${c.id},'livre')">✅</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="supprimerCommande(${c.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`).join('');
+
+  if (!rows) rows = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:20px;">Aucune commande</td></tr>';
+  document.getElementById('commandes-body').innerHTML = rows;
+
+  // Résumé par magasin
+  let resumeHtml = '';
+  MAGASINS.forEach(m => {
+    const nb = commandes.filter(c => c.magasin === m.id && c.statut === 'en_attente').length;
+    if (nb === 0) return;
+    resumeHtml += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:0.8rem;">${m.nom}</span>
+      <span class="badge badge-wait">${nb} en attente</span>
+    </div>`;
+  });
+  if (!resumeHtml) resumeHtml = '<div style="color:var(--muted);font-size:0.8rem;padding:10px 0;">Aucune commande en attente</div>';
+  document.getElementById('resume-magasin').innerHTML = resumeHtml;
+}
+
+function changerStatut(id, statut) {
+  const idx = commandes.findIndex(c => c.id === id);
+  if (idx >= 0) { commandes[idx].statut = statut; saveData(); renderAll(); }
+}
+
+function supprimerCommande(id) {
+  if (!confirm('Supprimer cette commande ?')) return;
+  commandes = commandes.filter(c => c.id !== id);
+  saveData();
+  renderAll();
+}
+
+function exportCSV() {
+  const headers = ['ID','Type','Magasin','Client','Pièce','Colis','Tournée','Priorité','Statut','Date'];
+  const rows = commandes.map(c => [c.id, c.type, getMagasinNom(c.magasin), c.client, c.ref, c.colis, c.tournee, c.priorite, c.statut, c.date]);
+  const csv = [headers, ...rows].map(r => r.join(';')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `logipro_commandes_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ===================== MAGASINS =====================
+function renderMagasins() {
+  let html = '';
+  MAGASINS.forEach(m => {
+    const nb = commandes.filter(c => c.magasin === m.id).length;
+    const enAttente = commandes.filter(c => c.magasin === m.id && c.statut === 'en_attente').length;
+    html += `<div class="magasin-card ${m.siege ? 'siege' : ''}" onclick="showMagasinDetail('${m.id}')">
+      ${m.siege ? '<div class="siege-tag">HUB</div>' : ''}
+      <div class="magasin-nom">${m.siege ? '🏭' : '🏪'} ${m.nom}</div>
+      <div class="magasin-meta">📍 ${m.zone} — Arrêt ~${m.heure_approx_matin}</div>
+      <div class="magasin-stats">
+        <span class="mini-stat">📦 ${nb} cmd total</span>
+        ${enAttente > 0 ? `<span class="mini-stat" style="color:var(--accent);">⏳ ${enAttente} en attente</span>` : ''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('magasins-grid-detail').innerHTML = html;
+
+  // Routes
+  const matinSorted = [...MAGASINS].sort((a,b) => a.ordre_matin - b.ordre_matin);
+  const soirSorted  = [...MAGASINS].sort((a,b) => a.ordre_soir  - b.ordre_soir);
+
+  document.getElementById('route-matin').innerHTML = matinSorted.map((m,i) =>
+    `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;${i < matinSorted.length-1 ? 'border-bottom:1px solid var(--border)' : ''}">
+      <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--matin);font-size:1rem;">${i+1}</span>
+      <div>
+        <div style="font-size:0.83rem;font-weight:700;">${m.nom} ${m.siege ? '🏭' : ''}</div>
+        <div style="font-size:0.65rem;color:var(--muted);">⏰ ~${m.heure_approx_matin} — ${m.zone}</div>
+      </div>
+    </div>`
+  ).join('');
+
+  document.getElementById('route-soir').innerHTML = soirSorted.map((m,i) =>
+    `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;${i < soirSorted.length-1 ? 'border-bottom:1px solid var(--border)' : ''}">
+      <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--soir);font-size:1rem;">${i+1}</span>
+      <div>
+        <div style="font-size:0.83rem;font-weight:700;">${m.nom} ${m.siege ? '🏭' : ''}</div>
+        <div style="font-size:0.65rem;color:var(--muted);">⏰ ~${m.heure_approx_soir} — ${m.zone}</div>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function showMagasinDetail(id) {
+  const m = MAGASINS.find(x => x.id === id);
+  if (!m) return;
+  const cmds = commandes.filter(c => c.magasin === id);
+  document.getElementById('modal-title').textContent = (m.siege ? '🏭 ' : '🏪 ') + m.nom;
+  document.getElementById('modal-content').innerHTML = `
+    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:12px;">📍 ${m.adresse} — Zone ${m.zone}</div>
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="stat-card" style="padding:12px;"><span class="stat-label">Arrivée matin</span><span class="stat-value" style="font-size:1.3rem;">${m.heure_approx_matin}</span></div>
+      <div class="stat-card" style="padding:12px;"><span class="stat-label">Collecte soir</span><span class="stat-value" style="font-size:1.3rem;">${m.heure_approx_soir}</span></div>
+    </div>
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;margin-bottom:10px;color:var(--accent);">COMMANDES (${cmds.length})</div>
+    ${cmds.length > 0 ?
+      cmds.map(c => `<div style="padding:8px;background:var(--bg);border-radius:6px;margin-bottom:6px;font-size:0.75rem;">
+        <strong>${c.ref}</strong> — ${c.client||'Sans nom'} — ${getStatutBadge(c.statut)}
+      </div>`).join('') :
+      '<div style="color:var(--muted);font-size:0.8rem;">Aucune commande pour ce magasin</div>'
+    }`;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ===================== PLANNING =====================
+function renderPlanning() {
+  const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+  const today = new Date().getDay(); // 0=dim
+  const todayIdx = today === 0 ? 6 : today - 1;
+
+  let html = '<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:10px;">';
+  jours.forEach((j, i) => {
+    const isToday = i === todayIdx;
+    html += `<div style="background:${isToday ? 'rgba(245,158,11,0.1)' : 'var(--card)'};border:1px solid ${isToday ? 'var(--accent)' : 'var(--border)'};border-radius:10px;padding:14px;text-align:center;">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:0.9rem;${isToday ? 'color:var(--accent)' : ''}">${j}</div>
+      <div style="margin-top:10px;font-size:0.65rem;color:var(--muted);">
+        <div style="padding:4px 0;border-bottom:1px solid var(--border);">🌅 ${params.heureMatin}</div>
+        <div style="padding:4px 0;">🌆 ${params.heureSoir}</div>
+      </div>
+      ${isToday ? '<div style="font-size:0.6rem;color:var(--accent);margin-top:8px;font-weight:700;">AUJOURD\'HUI</div>' : ''}
+    </div>`;
+  });
+  html += '</div>';
+  document.getElementById('planning-semaine').innerHTML = html;
+
+  // KPI
+  const total    = commandes.length;
+  const livres   = commandes.filter(c => c.statut === 'livre').length;
+  const enAttente= commandes.filter(c => c.statut === 'en_attente').length;
+  const urgents  = commandes.filter(c => c.priorite === 'urgent' || c.priorite === 'express').length;
+  const tauxLivr = total > 0 ? Math.round((livres/total)*100) : 0;
+
+  document.getElementById('kpi-display').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-size:0.75rem;color:var(--muted);">Total commandes</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;">${total}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-size:0.75rem;color:var(--muted);">Livrées</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--accent3);">${livres}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-size:0.75rem;color:var(--muted);">En attente</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);">${enAttente}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;">
+        <span style="font-size:0.75rem;color:var(--muted);">Commandes urgentes</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--danger);">${urgents}</span>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:0.75rem;color:var(--muted);">Taux de livraison</span>
+          <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--accent3);">${tauxLivr}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${tauxLivr}%;background:var(--accent3);"></div></div>
+      </div>
+    </div>`;
+
+  // Params
+  document.getElementById('param-heure-matin').value = params.heureMatin;
+  document.getElementById('param-heure-soir').value  = params.heureSoir;
+  document.getElementById('param-duree-stop').value  = params.dureeStop;
+  document.getElementById('param-capacite').value    = params.capacite;
+}
+
+function sauvegarderParams() {
+  params.heureMatin = document.getElementById('param-heure-matin').value;
+  params.heureSoir  = document.getElementById('param-heure-soir').value;
+  params.dureeStop  = parseInt(document.getElementById('param-duree-stop').value)||20;
+  params.capacite   = parseInt(document.getElementById('param-capacite').value)||200;
+  saveData();
+  renderAll();
+  alert('✅ Paramètres sauvegardés !');
+}
+
+// ===================== RENDER ALL =====================
+function renderAll() {
+  renderTableauBord();
+  renderTournees();
+  renderCommandes();
+  renderMagasins();
+  renderPlanning();
+}
+
+// INIT
+renderAll();
+
+// Fermer modal en cliquant dehors
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
